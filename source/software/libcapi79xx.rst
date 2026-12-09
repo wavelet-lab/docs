@@ -170,11 +170,11 @@ fail with ``-EINVAL``.
     * - Profile
       - Base rate (MS/s)
       - Channel layout
-      - FPGA firmware
+      - FPGA mode required by the driver
     * - ``4RX_4TX_491.52``
       - 491.52
       - 4 RX and 4 TX, one NCO per path. Default profile.
-      - All supported variants
+      - Fixed 4×4 at 491.52 MS/s or any dynamic mode below
     * - ``4RX_4TX_368.64``
       - 368.64
       - 4 RX and 4 TX, one NCO per path
@@ -189,20 +189,32 @@ fail with ``-EINVAL``.
       - Dynamic 8×4 or 8×8
     * - ``4RX_4TX_2FB_491.52``
       - 491.52
-      - 4 RX, 4 TX, and 2 feedback receivers on separate paths
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
       - Dynamic 8×4 or 8×8
     * - ``4RX_4TX_2FB_368.64``
       - 368.64
-      - 4 RX, 4 TX, and 2 feedback receivers on separate paths
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
       - Dynamic 8×4 or 8×8
     * - ``4RX2FBRX_4TX_368.64``
       - 368.64
-      - 4 RX and 4 TX, with 2 feedback receivers mapped to RX paths A and C
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
       - Dynamic 8×4 or 8×8
 
+The FPGA mode is written as RX DSP channels × TX DSP channels. A dynamic
+mode lets the driver select the base rate on FPGA images with GTH
+transceivers. The driver currently skips rate reconfiguration on GTY.
+
+The physical feedback inputs on the board are labeled FB0 and FB1. These
+labels stay the same across profiles. The driver uses profile-specific
+logical channel names to select feedback channels.
+
+* In the ``4RX_4TX_2FB`` profiles, ``f0`` and ``f2`` map to FB0, while
+  ``f1`` and ``f3`` map to FB1.
+
 All profiles use JESD204C. The three feedback profiles are designated for
-AFE7950. During initialization, the driver checks the JESD mode, the fixed
-firmware rate where applicable, and the number of available FPGA DSP channels.
+AFE7950 in the driver's profile table. During initialization, the driver checks
+the JESD mode, the fixed firmware rate where applicable, and the number of
+available FPGA DSP channels.
 
 To restore the default profile, remove any ``afe_profile`` device parameter,
 run ``unset AFE_PROFILE``, and restart the application from the same shell.
