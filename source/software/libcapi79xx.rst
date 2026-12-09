@@ -122,6 +122,8 @@ List the files installed by the package:
 
 After successful installation, restart the application that uses dSDR.
 
+.. _dsdr-environment-variables:
+
 Environment variables
 =====================
 
@@ -145,6 +147,65 @@ Unset these variables to restore the package defaults:
 
     unset AFECAPI
     unset AFECFG_PATH
+
+Selecting a dSDR profile
+------------------------
+
+Set ``AFE_PROFILE`` before launching the application to select the dSDR
+channel layout and base sample rate. The dSDR driver selects the corresponding
+AFE79xx reference configuration file and passes its path to ``libcapi79xx``.
+
+.. code-block:: sh
+
+    export AFE_PROFILE=4RX_4TX_2FB_491.52
+
+The ``afe_profile`` device parameter takes precedence over ``AFE_PROFILE``.
+If neither is set, dSDR uses ``4RX_4TX_491.52``. Profile names are
+case-sensitive. An empty or unknown value causes device initialization to
+fail with ``-EINVAL``.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Profile
+      - Base rate (MS/s)
+      - Channel layout
+      - FPGA firmware
+    * - ``4RX_4TX_491.52``
+      - 491.52
+      - 4 RX and 4 TX, one NCO per path. Default profile.
+      - All supported variants
+    * - ``4RX_4TX_368.64``
+      - 368.64
+      - 4 RX and 4 TX, one NCO per path
+      - Dynamic 4×4, 8×4, or 8×8
+    * - ``8RX_8TX_368.64``
+      - 368.64
+      - 8 logical RX and 8 logical TX, two NCOs per physical path in each direction
+      - Dynamic 8×8
+    * - ``8RX_4TX_368.64``
+      - 368.64
+      - 8 logical RX with two NCOs per physical RX path, and 4 TX with one NCO per TX path
+      - Dynamic 8×4 or 8×8
+    * - ``4RX_4TX_2FB_491.52``
+      - 491.52
+      - 4 RX, 4 TX, and 2 feedback receivers on separate paths
+      - Dynamic 8×4 or 8×8
+    * - ``4RX_4TX_2FB_368.64``
+      - 368.64
+      - 4 RX, 4 TX, and 2 feedback receivers on separate paths
+      - Dynamic 8×4 or 8×8
+    * - ``4RX2FBRX_4TX_368.64``
+      - 368.64
+      - 4 RX and 4 TX, with 2 feedback receivers mapped to RX paths A and C
+      - Dynamic 8×4 or 8×8
+
+All profiles use JESD204C. The three feedback profiles are designated for
+AFE7950. During initialization, the driver checks the JESD mode, the fixed
+firmware rate where applicable, and the number of available FPGA DSP channels.
+
+To restore the default profile, remove any ``afe_profile`` device parameter,
+run ``unset AFE_PROFILE``, and restart the application from the same shell.
 
 Troubleshooting
 ===============

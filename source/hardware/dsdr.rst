@@ -104,3 +104,5 @@ Software Support
    dSDR requires the proprietary ``libcapi79xx`` runtime plugin and will not
    work without it. See :doc:`/software/libcapi79xx` for installation
    instructions.
+
+See :ref:`dsdr-environment-variables` for how to select a dSDR AFE profile.
