@@ -122,6 +122,8 @@ List the files installed by the package:
 
 After successful installation, restart the application that uses dSDR.
 
+.. _dsdr-environment-variables:
+
 Environment variables
 =====================
 
@@ -145,6 +147,77 @@ Unset these variables to restore the package defaults:
 
     unset AFECAPI
     unset AFECFG_PATH
+
+Selecting a dSDR profile
+------------------------
+
+Set ``AFE_PROFILE`` before launching the application to select the dSDR
+channel layout and base sample rate. The dSDR driver selects the corresponding
+AFE79xx reference configuration file and passes its path to ``libcapi79xx``.
+
+.. code-block:: sh
+
+    export AFE_PROFILE=4RX_4TX_2FB_491.52
+
+The ``afe_profile`` device parameter takes precedence over ``AFE_PROFILE``.
+If neither is set, dSDR uses ``4RX_4TX_491.52``. Profile names are
+case-sensitive. An empty or unknown value causes device initialization to
+fail with ``-EINVAL``.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Profile
+      - Base rate (MS/s)
+      - Channel layout
+      - FPGA mode required by the driver
+    * - ``4RX_4TX_491.52``
+      - 491.52
+      - 4 RX and 4 TX, one NCO per path. Default profile.
+      - Fixed 4×4 at 491.52 MS/s or any dynamic mode below
+    * - ``4RX_4TX_368.64``
+      - 368.64
+      - 4 RX and 4 TX, one NCO per path
+      - Dynamic 4×4, 8×4, or 8×8
+    * - ``8RX_8TX_368.64``
+      - 368.64
+      - 8 logical RX and 8 logical TX, two NCOs per physical path in each direction
+      - Dynamic 8×8
+    * - ``8RX_4TX_368.64``
+      - 368.64
+      - 8 logical RX with two NCOs per physical RX path, and 4 TX with one NCO per TX path
+      - Dynamic 8×4 or 8×8
+    * - ``4RX_4TX_2FB_491.52``
+      - 491.52
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
+      - Dynamic 8×4 or 8×8
+    * - ``4RX_4TX_2FB_368.64``
+      - 368.64
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
+      - Dynamic 8×4 or 8×8
+    * - ``4RX2FBRX_4TX_368.64``
+      - 368.64
+      - 4 RX and 4 TX, with feedback channels FB0 and FB1
+      - Dynamic 8×4 or 8×8
+
+The FPGA mode is written as RX DSP channels × TX DSP channels. A dynamic
+mode lets the driver select the base rate on FPGA images with GTH
+transceivers. The driver currently skips rate reconfiguration on GTY.
+
+The physical feedback inputs on the board are labeled FB0 and FB1. These
+labels stay the same across profiles. The driver uses profile-specific
+logical channel names to select feedback channels.
+
+* In the ``4RX_4TX_2FB`` profiles, ``f0`` and ``f2`` map to FB0, while
+  ``f1`` and ``f3`` map to FB1.
+
+All profiles use JESD204C. The three feedback profiles are designated for
+AFE7950 in the driver's profile table. During initialization, the driver checks
+the JESD mode, the fixed firmware rate where applicable, and the number of
+available FPGA DSP channels.
+
+To restore the default profile, remove any ``afe_profile`` device parameter,
+run ``unset AFE_PROFILE``, and restart the application from the same shell.
 
 Troubleshooting
 ===============
